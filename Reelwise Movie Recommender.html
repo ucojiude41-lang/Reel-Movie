@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reelwise — Movie picks made for you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0E0D14;
+    --surface: #17151F;
+    --surface-2: #1E1B28;
+    --surface-3: #26222F;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #F1EEF7;
+    --text-muted: #9A93AD;
+    --text-dim: #605A70;
+    --gold: #F0B24A;
+    --gold-dim: rgba(240,178,74,0.16);
+    --teal: #3FD1C6;
+    --teal-dim: rgba(63,209,198,0.16);
+    --good: #6FCF97;
+    --radius: 12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1100px 550px at 20% -15%, #201C2C 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{ font-family:'Space Grotesk', sans-serif; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  ::selection{ background: var(--gold-dim); }
+  button, input, select{ font-family:'Inter',sans-serif; }
+  a{ color: var(--teal); }
+  :focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 26px; border-bottom: 1px solid var(--border);
+    position:sticky; top:0; background: rgba(14,13,20,0.9); backdrop-filter: blur(10px);
+    z-index: 60; flex-wrap:wrap; gap:10px;
+  }
+  .brand{ display:flex; align-items:center; gap:11px; }
+  .brand-mark{
+    width:36px; height:36px; border-radius:10px;
+    background: conic-gradient(from 210deg, var(--gold), var(--teal), var(--gold));
+    position:relative; flex-shrink:0;
+  }
+  .brand-mark::after{ content:"🎬"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .brand-text h1{ font-size:18px; font-weight:700; margin:0; letter-spacing:0.2px; }
+  .brand-text p{ margin:0; font-size:12px; color:var(--text-muted); }
+  .status-chip{
+    font-family:'JetBrains Mono', monospace; font-size:11px; padding:7px 12px; border-radius:20px;
+    border:1px solid var(--border-strong); color: var(--text-muted); display:flex; align-items:center; gap:7px;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background: var(--text-dim); }
+  .status-chip.trained .status-dot{ background: var(--good); box-shadow:0 0 8px var(--good); }
+  .status-chip.trained{ color: var(--good); border-color: rgba(111,207,151,0.35); }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; padding: 24px 24px 70px; }
+
+  /* ---------- Intro ---------- */
+  .intro{
+    display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+    margin-bottom: 22px;
+  }
+  .intro h2{ margin:0 0 4px; font-size:15px; color: var(--text-muted); font-weight:500; }
+  .info-toggle{
+    background:none; border:1px solid var(--border-strong); color:var(--text-muted);
+    padding:8px 14px; border-radius:20px; font-size:12.5px; cursor:pointer;
+  }
+  .info-toggle:hover{ color: var(--text); border-color: var(--teal); }
+  .info-panel{
+    background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 20px; font-size: 13px; color: var(--text-muted); line-height:1.6;
+    display:none;
+  }
+  .info-panel.open{ display:block; }
+  .info-panel ul{ margin: 6px 0 0; padding-left: 18px; }
+  .info-panel li{ margin-bottom: 4px; }
+
+  /* ---------- Viewer picker ---------- */
+  .picker-section{ margin-bottom: 22px; }
+  .picker-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px; }
+  .picker-head h3{ margin:0; font-size:15px; }
+  .search-box{
+    background: var(--surface-2); border:1px solid var(--border-strong); border-radius: 20px;
+    padding: 8px 14px; color: var(--text); font-size:13px; width:220px;
+  }
+  .search-box::placeholder{ color: var(--text-dim); }
+  .avatar-row{
+    display:flex; gap:12px; overflow-x:auto; padding: 4px 2px 12px;
+    scrollbar-width: thin;
+  }
+  .avatar-btn{
+    display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:none;
+    cursor:pointer; flex-shrink:0; padding:6px 4px; border-radius:10px; width:74px;
+  }
+  .avatar-btn:hover{ background: var(--surface); }
+  .avatar-circle{
+    width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:700; color:#14111C; border: 2.5px solid transparent;
+  }
+  .avatar-btn.active .avatar-circle{ border-color: var(--text); }
+  .avatar-name{ font-size:11.5px; color: var(--text-muted); white-space:nowrap; }
+  .avatar-btn.active .avatar-name{ color: var(--text); font-weight:600; }
+
+  /* ---------- Viewer summary ---------- */
+  .viewer-bar{
+    background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 20px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center;
+  }
+  .viewer-bar h2{ margin:0 0 2px; font-size:19px; }
+  .viewer-bar .persona-line{ font-size:12.5px; color: var(--text-muted); }
+  .watched-chips{ display:flex; gap:7px; flex-wrap:wrap; max-width: 480px; }
+  .watched-chip{
+    font-size:11px; padding:5px 10px; border-radius:20px; border:1px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+
+  /* ---------- Recommendations header ---------- */
+  .rec-header{ display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .rec-header h3{ margin:0; font-size:17px; }
+  .rec-header p{ margin:2px 0 0; font-size:12.5px; color: var(--text-dim); }
+  .train-cta{
+    background: linear-gradient(135deg, var(--gold), #d9922f);
+    color: #1A1206; border:none; padding: 11px 20px; border-radius:20px; font-weight:700;
+    cursor:pointer; font-size:13.5px; white-space:nowrap; display:flex; align-items:center; gap:7px;
+  }
+  .train-cta:disabled{ opacity:0.55; cursor:progress; }
+  .customize-link{
+    background:none; border:none; color: var(--text-dim); font-size:12px; cursor:pointer; text-decoration:underline;
+    padding:0; margin-left:10px;
+  }
+  .customize-link:hover{ color: var(--teal); }
+
+  .genre-filters{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .genre-chip{
+    background: var(--surface-2); border:1px solid var(--border); color: var(--text-muted);
+    padding:6px 13px; border-radius:20px; font-size:12px; cursor:pointer;
+  }
+  .genre-chip.active{ background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+
+  /* ---------- Rec grid ---------- */
+  .rec-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .rec-card{
+    background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
+    overflow:hidden; display:flex; flex-direction:column; transition: transform .15s, border-color .15s;
+  }
+  .rec-card:hover{ transform: translateY(-3px); border-color: var(--border-strong); }
+  .poster{
+    height:120px; display:flex; align-items:center; justify-content:center; font-size:34px; position:relative;
+  }
+  .match-pill{
+    position:absolute; top:9px; right:9px; background: rgba(14,13,20,0.72); backdrop-filter: blur(3px);
+    padding: 4px 9px; border-radius:20px; font-size:11.5px; font-weight:700; font-family:'JetBrains Mono',monospace;
+  }
+  .card-body{ padding: 13px 14px 14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .card-top-row{ display:flex; justify-content:space-between; font-size:10.5px; color: var(--text-dim); text-transform:uppercase; letter-spacing:0.4px; }
+  .rec-title{ font-size:14.5px; font-weight:600; line-height:1.3; min-height:36px; }
+  .rec-reason{ font-size:12px; color: var(--text-muted); line-height:1.4; }
+  .card-actions{ display:flex; gap:8px; margin-top:auto; align-items:center; }
+  .watch-btn{
+    flex:1; font-size:12px; padding:8px 0; border-radius:8px; border:1px dashed var(--border-strong);
+    background:none; color: var(--text-muted); cursor:pointer;
+  }
+  .watch-btn:hover{ border-color: var(--good); color: var(--good); }
+  .watch-btn.done{ border-style:solid; border-color: rgba(111,207,151,0.4); color: var(--good); cursor:default; }
+  .why-btn{
+    font-size:11.5px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:none;
+    color: var(--text-dim); cursor:pointer; white-space:nowrap;
+  }
+  .why-btn:hover{ color: var(--text); border-color: var(--border-strong); }
+  .why-panel{ display:none; border-top:1px solid var(--border); padding:11px 14px 13px; background: var(--surface-2); }
+  .why-panel.open{ display:block; }
+  .bar-row{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .bar-label{ font-size:10.5px; width:64px; color: var(--text-dim); flex-shrink:0; }
+  .bar-track{ flex:1; height:5px; border-radius:3px; background: var(--surface-3); overflow:hidden; }
+  .bar-fill{ height:100%; border-radius:3px; }
+  .bar-val{ font-family:'JetBrains Mono', monospace; font-size:10px; color: var(--text-muted); width:28px; text-align:right; }
+
+  /* ---------- Advanced / training panel ---------- */
+  .advanced-toggle-wrap{ text-align:center; margin: 26px 0 14px; }
+  .advanced-toggle{
+    background:none; border:1px solid var(--border-strong); color: var(--text-muted);
+    padding:9px 18px; border-radius:20px; font-size:12.5px; cursor:pointer;
+  }
+  .advanced-toggle:hover{ color:var(--text); border-color: var(--teal); }
+  .console{
+    background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 22px 20px; display:none;
+  }
+  .console.open{ display:block; }
+  .console-head h3{ margin:0 0 3px; font-size:14px; }
+  .console-head p{ margin:0 0 16px; font-size:12px; color:var(--text-dim); max-width:560px; line-height:1.5; }
+  .console-grid{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; align-items:end; margin-bottom:16px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:11.5px; color: var(--text-muted); display:flex; justify-content:space-between; }
+  .field label b{ color: var(--text); font-family:'JetBrains Mono', monospace; font-weight:500; }
+  .field .hint{ font-size:10.5px; color: var(--text-dim); }
+  input[type=range]{ width:100%; accent-color: var(--gold); }
+  select{
+    background: var(--surface-2); color: var(--text); border:1px solid var(--border-strong);
+    padding: 7px 9px; border-radius:6px; font-size:13px;
+  }
+  .console-bottom{ display:flex; gap:22px; margin-top:6px; align-items:center; flex-wrap:wrap; }
+  #lossCanvas{ background: var(--surface-2); border-radius:8px; border:1px solid var(--border); }
+  .loss-readout{ font-family:'JetBrains Mono', monospace; font-size:12px; color: var(--text-muted); min-width:150px; }
+  .loss-readout div{ margin-bottom:4px; }
+  .loss-readout b{ color: var(--text); }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background: var(--surface-3); border:1px solid var(--border-strong); color: var(--text);
+    padding: 11px 20px; border-radius: 8px; font-size:13px; opacity:0; transition: all .25s; pointer-events:none;
+    z-index: 100; max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width: 700px){
+    .console-grid{ grid-template-columns: 1fr 1fr; }
+    .search-box{ width:150px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <h1>Reelwise</h1>
+      <p>Movie picks that learn your taste</p>
+    </div>
+  </div>
+  <span class="status-chip" id="statusChip"><span class="status-dot"></span><span id="statusText">Basic picks</span></span>
+</div>
+
+<div class="wrap">
+
+  <div class="intro">
+    <div>
+      <h2 id="viewerCountLabel">18 viewer profiles to explore</h2>
+    </div>
+    <button class="info-toggle" id="infoToggle">How does this work?</button>
+  </div>
+  <div class="info-panel" id="infoPanel">
+    This is a working prototype of a movie recommender, not a real streaming service.
+    <ul>
+      <li>Each viewer profile has a short watch history. That's the only thing the AI is allowed to learn from — it never sees the hidden "taste profile" used to generate the data.</li>
+      <li>Before training, picks are ranked by simple similarity to what a viewer has already watched (genre, year, popularity).</li>
+      <li>Click <b>Get smarter picks</b> and a small neural network trains right in your browser, blending that similarity with patterns learned across all 18 viewers — the "collaborative" part of collaborative filtering.</li>
+    </ul>
+  </div>
+
+  <div class="picker-section">
+    <div class="picker-head">
+      <h3>Who's picking tonight?</h3>
+      <input class="search-box" id="searchBox" placeholder="Find a viewer…">
+    </div>
+    <div class="avatar-row" id="avatarRow"></div>
+  </div>
+
+  <div class="viewer-bar" id="viewerBar"></div>
+
+  <div class="rec-header">
+    <div>
+      <h3>Recommended for you</h3>
+      <p id="recSubtext">Getting-started picks based on genres this viewer already likes</p>
+    </div>
+    <div>
+      <button class="train-cta" id="trainCta">✨ Get smarter picks</button>
+      <button class="customize-link" id="customizeLink">customize training</button>
+    </div>
+  </div>
+
+  <div class="genre-filters" id="genreFilters"></div>
+
+  <div class="rec-grid" id="recGrid"></div>
+
+  <div class="advanced-toggle-wrap">
+    <button class="advanced-toggle" id="advancedToggle">Show advanced training settings</button>
+  </div>
+  <div class="console" id="console">
+    <div class="console-head">
+      <h3>Training settings</h3>
+      <p>These control the small neural network (viewer &amp; movie embeddings → 16 → 8 → 1) that trains live in your browser. Defaults work well — only change these if you're curious.</p>
+    </div>
+    <div class="console-grid">
+      <div class="field">
+        <label>Model detail level <b id="embDimVal">8</b></label>
+        <select id="embDimSelect">
+          <option value="4">Simple (4)</option>
+          <option value="8" selected>Balanced (8)</option>
+          <option value="12">Rich (12)</option>
+          <option value="16">Very detailed (16)</option>
+        </select>
+        <span class="hint">How many hidden traits each viewer &amp; movie gets</span>
+      </div>
+      <div class="field">
+        <label>Training rounds <b id="epochsVal">60</b></label>
+        <input type="range" id="epochsRange" min="10" max="150" step="5" value="60">
+        <span class="hint">More rounds = more learning time</span>
+      </div>
+      <div class="field">
+        <label>Learning speed <b id="lrVal">0.15</b></label>
+        <input type="range" id="lrRange" min="5" max="35" step="1" value="15">
+        <span class="hint">Higher = faster but less stable</span>
+      </div>
+    </div>
+    <div class="console-bottom">
+      <canvas id="lossCanvas" width="380" height="100"></canvas>
+      <div class="loss-readout">
+        <div>Status: <b id="lrStatus">idle</b></div>
+        <div>Round: <b id="lrEpoch">–</b></div>
+        <div>Error: <b id="lrLoss">–</b></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+/* ============================================================
+   0. Deterministic PRNG so the catalog looks the same on load
+   ============================================================ */
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(1337);
+const randRange = (a,b) => a + rand()*(b-a);
+const randInt = (a,b) => Math.floor(randRange(a,b+1));
+const pick = (arr) => arr[Math.floor(rand()*arr.length)];
+
+/* ============================================================
+   1. Catalog + viewer data
+   ============================================================ */
+const GENRES = ["Action","Comedy","Drama","Sci-Fi & Fantasy","Romance","Documentary"];
+const GENRE_COLOR = {
+  "Action":"#E1574C", "Comedy":"#F0B24A", "Drama":"#7C93C4",
+  "Sci-Fi & Fantasy":"#9B7FE0", "Romance":"#E37FB0", "Documentary":"#6FCF97"
+};
+const GENRE_ICON = {
+  "Action":"🎬", "Comedy":"😂", "Drama":"🎭", "Sci-Fi & Fantasy":"🚀", "Romance":"💕", "Documentary":"📽️"
+};
+const YEAR_MIN = 1990, YEAR_MAX = 2024;
+
+const MOVIE_NAMES = {
+  "Action": ["Steel Horizon","Midnight Protocol","Iron Tide","The Last Convoy","Blackout City","Crimson Circuit","Freefall Protocol","The Breach"],
+  "Comedy": ["The Wedding Disaster","Office Hours","Roommates Anonymous","The Great Bake-Off Heist","Family Vacation Inc.","Dog Years","The Interview Trap","Suburban Legends"],
+  "Drama": ["The Quiet Room","Paper Boats","Late Autumn","The Weight of Water","Ordinary Grace","The Long Way Home","Still Life","The Understudy"],
+  "Sci-Fi & Fantasy": ["The Last Signal","Chrono Drift","The Glass Kingdom","Nebula's Edge","The Clockwork Prophecy","Beyond the Rift","The Silent Colony","Echoes of Tomorrow"],
+  "Romance": ["Letters from Lisbon","The Corner Café","Two Trains to Kyoto","A Year on Provence Lane","The Wrong Wedding Date","Autumn in Amalfi","The Bookshop on Bleecker","Second Chances Inn"],
+  "Documentary": ["Ocean's Silent Depths","The Last Beekeepers","Concrete Dreams","Voices of the Delta","The Recipe Archive","Inside the Grid","Threads: A Textile Story","The Marathon Generation"]
+};
+
+let movies = [];
+(function buildMovies(){
+  let id = 0;
+  GENRES.forEach(genre=>{
+    const genreIdx = GENRES.indexOf(genre);
+    const oneHot = GENRES.map((_,i)=> i===genreIdx ? 1 : 0);
+    MOVIE_NAMES[genre].forEach(title=>{
+      const year = randInt(YEAR_MIN, YEAR_MAX);
+      const popularity = +randRange(0.3,1.0).toFixed(2);
+      const yearNorm = (year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN);
+      movies.push({
+        id: id++, title, genre, year,
+        runtime: randInt(88,152),
+        rating: +randRange(6.2,9.4).toFixed(1),
+        popularity,
+        contentVec: oneHot.concat([yearNorm, popularity])
+      });
+    });
+  });
+})();
+
+const PERSONAS = [
+  { name:"Action Junkie",     vec:[0.45,0.07,0.10,0.13,0.08,0.10], color:"#E1574C" },
+  { name:"Comedy Lover",      vec:[0.10,0.48,0.10,0.08,0.12,0.08], color:"#F0B24A" },
+  { name:"Drama Enthusiast",  vec:[0.08,0.08,0.48,0.08,0.14,0.14], color:"#7C93C4" },
+  { name:"Sci-Fi Dreamer",    vec:[0.13,0.07,0.08,0.50,0.07,0.10], color:"#9B7FE0" },
+  { name:"Hopeless Romantic", vec:[0.07,0.13,0.13,0.07,0.48,0.09], color:"#E37FB0" },
+  { name:"Documentary Buff",  vec:[0.08,0.08,0.13,0.09,0.08,0.50], color:"#6FCF97" }
+];
+const NAMES = ["Maya","Owen","Priya","Leo","Sofia","Jonah","Amara","Theo","Ines","Kwame","Nadia","Felix","Ruth","Sam","Elena","Marcus","Talia","Diego"];
+const ERA_LEVELS = { classics:0.15, mixed:0.5, latest:0.85 };
+
+let viewers = [];
+(function buildViewers(){
+  NAMES.forEach((name,i)=>{
+    const persona = PERSONAS[i % PERSONAS.length];
+    const affinityVec = persona.vec.map(v => Math.max(0.02, v + (rand()-0.5)*0.08));
+    const eraPreference = pick(["classics","mixed","mixed","latest"]);
+    viewers.push({ id:i, name, persona: persona.name, personaColor: persona.color,
+      affinityVec, eraPreference, watched: [] });
+  });
+})();
+
+function trueAffinity(viewer, movie){
+  const genreIdx = GENRES.indexOf(movie.genre);
+  const genreScore = viewer.affinityVec[genreIdx];
+  const yearNorm = (movie.year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN);
+  const preferred = ERA_LEVELS[viewer.eraPreference];
+  const eraFit = 1 - Math.abs(yearNorm - preferred);
+  let score = 0.6*genreScore + 0.25*eraFit + 0.15*movie.popularity;
+  score += (rand()-0.5) * 0.12;
+  return score;
+}
+
+viewers.forEach(v=>{
+  const scored = movies.map(m => ({ id: m.id, s: trueAffinity(v,m) }));
+  scored.sort((a,b)=> b.s - a.s);
+  const k = randInt(6,8);
+  v.watched = scored.slice(0,k).map(x=>x.id);
+});
+
+function viewerProfileVec(viewer){
+  if(viewer.watched.length === 0) return new Array(8).fill(0);
+  const acc = new Array(8).fill(0);
+  viewer.watched.forEach(id=>{
+    const cv = movies[id].contentVec;
+    for(let i=0;i<8;i++) acc[i]+=cv[i];
+  });
+  return acc.map(v=>v/viewer.watched.length);
+}
+function cosineSim(a,b){
+  let dot=0,na=0,nb=0;
+  for(let i=0;i<a.length;i++){ dot+=a[i]*b[i]; na+=a[i]*a[i]; nb+=b[i]*b[i]; }
+  if(na===0||nb===0) return 0;
+  return dot/(Math.sqrt(na)*Math.sqrt(nb));
+}
+
+/* ============================================================
+   2. Tiny hand-rolled neural net: hybrid NCF
+      input = [viewerEmb(d) | movieEmb(d) | contentFeatures(8)]
+      -> Dense(16, relu) -> Dense(8, relu) -> Dense(1, sigmoid)
+   ============================================================ */
+let net = null;
+let lossHistory = [];
+let trained = false;
+
+function zeros(n){ return new Array(n).fill(0); }
+function randVec(n, scale){ const v=new Array(n); for(let i=0;i<n;i++) v[i]=(rand()*2-1)*scale; return v; }
+function randMat(rows, cols, scale){ const m=new Array(rows); for(let r=0;r<rows;r++) m[r]=randVec(cols, scale); return m; }
+function matVecPlusBias(W, x, b){
+  const out = new Array(W.length);
+  for(let r=0;r<W.length;r++){
+    let s = b[r];
+    const row = W[r];
+    for(let c=0;c<row.length;c++) s += row[c]*x[c];
+    out[r]=s;
+  }
+  return out;
+}
+function relu(v){ return v.map(x=> x>0?x:0); }
+function reluDeriv(v){ return v.map(x=> x>0?1:0); }
+function sigmoid(x){ return 1/(1+Math.exp(-x)); }
+function outer(a,b){ const m=new Array(a.length); for(let i=0;i<a.length;i++){ const row=new Array(b.length); for(let j=0;j<b.length;j++) row[j]=a[i]*b[j]; m[i]=row; } return m; }
+function matTransposeVec(W, v){
+  const cols = W[0].length;
+  const out = new Array(cols).fill(0);
+  for(let r=0;r<W.length;r++){ const rv=v[r]; const row=W[r]; for(let c=0;c<cols;c++) out[c]+=row[c]*rv; }
+  return out;
+}
+function axpyMat(W, dW, lr){ for(let r=0;r<W.length;r++) for(let c=0;c<W[r].length;c++) W[r][c]-=lr*dW[r][c]; }
+function axpyVec(v, dv, lr){ for(let i=0;i<v.length;i++) v[i]-=lr*dv[i]; }
+
+function initNet(d){
+  const inDim = 2*d + 8;
+  return {
+    d,
+    W1: randMat(16, inDim, 0.6/Math.sqrt(inDim)), b1: zeros(16),
+    W2: randMat(8, 16, 0.6/Math.sqrt(16)), b2: zeros(8),
+    W3: randMat(1, 8, 0.6/Math.sqrt(8)), b3: zeros(1),
+    userEmb: randMat(viewers.length, d, 0.35),
+    itemEmb: randMat(movies.length, d, 0.35)
+  };
+}
+
+function forward(net, uIdx, iIdx){
+  const u = net.userEmb[uIdx], it = net.itemEmb[iIdx], c = movies[iIdx].contentVec;
+  const z0 = u.concat(it).concat(c);
+  const z1 = matVecPlusBias(net.W1, z0, net.b1); const a1 = relu(z1);
+  const z2 = matVecPlusBias(net.W2, a1, net.b2); const a2 = relu(z2);
+  const z3 = matVecPlusBias(net.W3, a2, net.b3);
+  const yhat = sigmoid(z3[0]);
+  return { z0, z1, a1, z2, a2, z3, yhat };
+}
+
+function trainStep(net, uIdx, iIdx, label, lr){
+  const c = forward(net, uIdx, iIdx);
+  const dz3 = [c.yhat - label];
+  const dW3 = outer(dz3, c.a2), db3 = dz3;
+  const da2 = net.W3[0].map(w => w*dz3[0]);
+  const dz2 = da2.map((v,i)=> v * reluDeriv(c.z2)[i]);
+  const dW2 = outer(dz2, c.a1), db2 = dz2;
+  const da1 = matTransposeVec(net.W2, dz2);
+  const dz1 = da1.map((v,i)=> v * reluDeriv(c.z1)[i]);
+  const dW1 = outer(dz1, c.z0), db1 = dz1;
+  const dz0 = matTransposeVec(net.W1, dz1);
+  const d = net.d;
+  const du = dz0.slice(0,d), di = dz0.slice(d,2*d);
+
+  axpyMat(net.W3, dW3, lr); axpyVec(net.b3, db3, lr);
+  axpyMat(net.W2, dW2, lr); axpyVec(net.b2, db2, lr);
+  axpyMat(net.W1, dW1, lr); axpyVec(net.b1, db1, lr);
+  axpyVec(net.userEmb[uIdx], du, lr);
+  axpyVec(net.itemEmb[iIdx], di, lr);
+
+  const eps=1e-7;
+  return -(label*Math.log(c.yhat+eps) + (1-label)*Math.log(1-c.yhat+eps));
+}
+
+function buildTrainingSamples(){
+  const samples = [];
+  viewers.forEach(v=>{
+    const watchedSet = new Set(v.watched);
+    v.watched.forEach(i=> samples.push({ u:v.id, i, y:1 }));
+    v.watched.forEach(()=>{
+      for(let n=0;n<4;n++){
+        let cand;
+        do { cand = randInt(0, movies.length-1); } while(watchedSet.has(cand));
+        samples.push({ u:v.id, i:cand, y:0 });
+      }
+    });
+  });
+  return samples;
+}
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+let trainingHandle = null;
+function startTraining(epochs, embDim, lr0){
+  cancelAnimationFrame(trainingHandle);
+  trained = false;
+  net = initNet(embDim);
+  lossHistory = [];
+  const samples = buildTrainingSamples();
+  let epoch = 0;
+  let lr = lr0;
+  document.getElementById('trainCta').disabled = true;
+  document.getElementById('trainCta').textContent = 'Training…';
+  document.getElementById('lrStatus').textContent = 'training…';
+  setStatusChip(false, true);
+
+  function runEpoch(){
+    shuffle(samples);
+    let total = 0;
+    for(let s=0;s<samples.length;s++){
+      const sample = samples[s];
+      total += trainStep(net, sample.u, sample.i, sample.y, lr);
+    }
+    const avgLoss = total / samples.length;
+    lossHistory.push(avgLoss);
+    epoch++;
+    lr *= 0.99;
+    drawLossChart();
+    document.getElementById('lrEpoch').textContent = epoch + ' / ' + epochs;
+    document.getElementById('lrLoss').textContent = avgLoss.toFixed(4);
+
+    if(epoch < epochs){
+      trainingHandle = requestAnimationFrame(runEpoch);
+    } else {
+      trained = true;
+      document.getElementById('trainCta').disabled = false;
+      document.getElementById('trainCta').textContent = '✨ Get smarter picks';
+      document.getElementById('lrStatus').textContent = 'trained';
+      setStatusChip(true, false);
+      showToast('Done! Recommendations now blend viewing patterns across all 18 profiles.');
+      renderRecommendations();
+    }
+  }
+  runEpoch();
+}
+
+/* ============================================================
+   3. Rendering
+   ============================================================ */
+let selectedViewerId = 0;
+let activeGenreFilter = 'All';
+let openWhyCardId = null;
+
+function setStatusChip(isTrained, isTraining){
+  const chip = document.getElementById('statusChip');
+  const txt = document.getElementById('statusText');
+  chip.classList.remove('trained');
+  if(isTraining){ txt.textContent = 'Training…'; }
+  else if(isTrained){ chip.classList.add('trained'); txt.textContent = 'Smart picks ready'; }
+  else { txt.textContent = 'Basic picks'; }
+}
+
+function renderAvatarRow(filterText){
+  const el = document.getElementById('avatarRow');
+  el.innerHTML = '';
+  const q = (filterText||'').toLowerCase().trim();
+  viewers
+    .filter(v => !q || v.name.toLowerCase().includes(q) || v.persona.toLowerCase().includes(q))
+    .forEach(v=>{
+      const btn = document.createElement('button');
+      btn.className = 'avatar-btn' + (v.id===selectedViewerId ? ' active' : '');
+      btn.title = v.persona;
+      btn.innerHTML = `<span class="avatar-circle" style="background:${v.personaColor}">${v.name[0]}</span><span class="avatar-name">${v.name}</span>`;
+      btn.onclick = ()=>{ selectedViewerId = v.id; openWhyCardId=null; renderAll(); };
+      el.appendChild(btn);
+    });
+  if(el.children.length===0){
+    el.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding:10px 4px;">No viewers match that search.</div>';
+  }
+}
+
+function renderViewerBar(){
+  const v = viewers[selectedViewerId];
+  const el = document.getElementById('viewerBar');
+  const watchedChips = v.watched.slice(0,5).map(id=>{
+    const m = movies[id];
+    return `<span class="watched-chip">${GENRE_ICON[m.genre]} ${m.title}</span>`;
+  }).join('') || '<span class="watched-chip">No watch history yet</span>';
+
+  el.innerHTML = `
+    <div>
+      <h2>${v.name}</h2>
+      <div class="persona-line">${v.persona} · likes ${v.eraPreference === 'classics' ? 'older classics' : v.eraPreference === 'latest' ? 'the newest releases' : 'a mix of old and new'}</div>
+    </div>
+    <div class="watched-chips">${watchedChips}</div>
+  `;
+}
+
+function renderGenreFilters(){
+  const el = document.getElementById('genreFilters');
+  el.innerHTML = '';
+  ['All'].concat(GENRES).forEach(g=>{
+    const chip = document.createElement('button');
+    chip.className = 'genre-chip' + (activeGenreFilter===g ? ' active' : '');
+    chip.textContent = g;
+    chip.onclick = ()=>{ activeGenreFilter = g; renderRecommendations(); };
+    el.appendChild(chip);
+  });
+}
+
+function reasonFor(viewer, rec){
+  const sameGenreWatched = viewer.watched
+    .map(id=>movies[id])
+    .find(m=>m.genre===rec.movie.genre);
+  if(sameGenreWatched){
+    return `Because you watched "${sameGenreWatched.title}"`;
+  }
+  if(trained && rec.collab > rec.content){
+    return 'Because viewers with similar taste loved it';
+  }
+  return `A popular pick in ${rec.movie.genre}`;
+}
+
+function scoreForViewer(v){
+  const watchedSet = new Set(v.watched);
+  const profile = viewerProfileVec(v);
+  const candidates = movies.filter(m=>!watchedSet.has(m.id));
+  return candidates.map(m=>{
+    const content = (cosineSim(profile, m.contentVec)+1)/2;
+    let hybrid = content, collab = 0;
+    if(trained){
+      const f = forward(net, v.id, m.id);
+      hybrid = f.yhat;
+      const uEmb = net.userEmb[v.id], iEmb = net.itemEmb[m.id];
+      let dot=0; for(let k=0;k<net.d;k++) dot += uEmb[k]*iEmb[k];
+      collab = sigmoid(dot/Math.sqrt(net.d));
+    }
+    return { movie: m, hybrid, collab, content };
+  }).sort((a,b)=> b.hybrid - a.hybrid);
+}
+
+function renderRecommendations(){
+  const v = viewers[selectedViewerId];
+  let ranked = scoreForViewer(v);
+  if(activeGenreFilter !== 'All'){
+    ranked = ranked.filter(r=>r.movie.genre === activeGenreFilter);
+  }
+  ranked = ranked.slice(0,8);
+
+  const grid = document.getElementById('recGrid');
+  grid.innerHTML = '';
+  document.getElementById('recSubtext').textContent = trained
+    ? 'Smart picks — blending this viewer\'s history with patterns from everyone else'
+    : 'Getting-started picks based on genres this viewer already likes';
+
+  if(ranked.length===0){
+    grid.innerHTML = '<div style="color:var(--text-dim); font-size:13px; padding: 20px 4px;">No movies left in this genre for this viewer — try another filter.</div>';
+    return;
+  }
+
+  ranked.forEach(r=>{
+    const cardId = 'card-' + r.movie.id;
+    const card = document.createElement('div');
+    card.className = 'rec-card';
+    card.innerHTML = `
+      <div class="poster" style="background:linear-gradient(135deg, ${GENRE_COLOR[r.movie.genre]}33, ${GENRE_COLOR[r.movie.genre]}0d)">
+        ${GENRE_ICON[r.movie.genre]}
+        <span class="match-pill">${(r.hybrid*100).toFixed(0)}% match</span>
+      </div>
+      <div class="card-body">
+        <div class="card-top-row"><span>${r.movie.genre}</span><span>${r.movie.year} · ${r.movie.runtime}m</span></div>
+        <div class="rec-title">${r.movie.title}</div>
+        <div class="rec-reason">${reasonFor(v, r)} · ⭐ ${r.movie.rating}</div>
+        <div class="card-actions">
+          <button class="watch-btn">Mark as watched</button>
+          <button class="why-btn">Why this?</button>
+        </div>
+      </div>
+      <div class="why-panel" id="why-${cardId}">
+        <div class="bar-row">
+          <span class="bar-label">Taste match</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${(r.collab*100).toFixed(0)}%; background:var(--gold)"></span></span>
+          <span class="bar-val">${(r.collab*100).toFixed(0)}%</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Details match</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${(r.content*100).toFixed(0)}%; background:var(--teal)"></span></span>
+          <span class="bar-val">${(r.content*100).toFixed(0)}%</span>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:6px; line-height:1.5;">
+          ${trained ? '"Taste match" comes from patterns learned across every viewer\'s history. "Details match" compares genre, release year and popularity to what this viewer already watched.' : 'Train the model above to unlock the taste-match signal — right now this is details-only.'}
+        </div>
+      </div>
+    `;
+    const whyBtn = card.querySelector('.why-btn');
+    const whyPanel = card.querySelector('.why-panel');
+    whyBtn.addEventListener('click', ()=>{
+      const isOpen = whyPanel.classList.toggle('open');
+      whyBtn.textContent = isOpen ? 'Hide details' : 'Why this?';
+    });
+    const watchBtn = card.querySelector('.watch-btn');
+    watchBtn.addEventListener('click', ()=>{
+      v.watched.push(r.movie.id);
+      watchBtn.textContent = 'Watched ✓';
+      watchBtn.classList.add('done');
+      watchBtn.disabled = true;
+      showToast(`"${r.movie.title}" added to ${v.name}'s watch history. Retrain to update picks.`);
+      renderViewerBar();
+      renderAvatarRow(document.getElementById('searchBox').value);
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* ---------- Loss chart ---------- */
+function drawLossChart(){
+  const c = document.getElementById('lossCanvas');
+  const ctx = c.getContext && c.getContext('2d');
+  if(!ctx) return;
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  for(let i=1;i<4;i++){ const y = i*c.height/4; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(c.width,y); ctx.stroke(); }
+  if(lossHistory.length < 2) return;
+  const max = Math.max(...lossHistory), min = Math.min(...lossHistory);
+  const range = Math.max(max-min, 0.001);
+  ctx.beginPath();
+  lossHistory.forEach((l,i)=>{
+    const x = (i/(lossHistory.length-1)) * (c.width-10) + 5;
+    const y = c.height - 10 - ((l-min)/range) * (c.height-20);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = '#F0B24A'; ctx.lineWidth = 2; ctx.stroke();
+  const grad = ctx.createLinearGradient(0,0,0,c.height);
+  grad.addColorStop(0, 'rgba(240,178,74,0.25)'); grad.addColorStop(1,'rgba(240,178,74,0)');
+  ctx.lineTo(c.width-5, c.height-5); ctx.lineTo(5,c.height-5); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=> t.classList.remove('show'), 3400);
+}
+
+function renderAll(){
+  renderAvatarRow(document.getElementById('searchBox').value);
+  renderViewerBar();
+  renderGenreFilters();
+  renderRecommendations();
+}
+
+/* ============================================================
+   4. Wire up controls
+   ============================================================ */
+document.getElementById('searchBox').addEventListener('input', (e)=> renderAvatarRow(e.target.value));
+
+document.getElementById('infoToggle').addEventListener('click', ()=>{
+  const panel = document.getElementById('infoPanel');
+  const open = panel.classList.toggle('open');
+  document.getElementById('infoToggle').textContent = open ? 'Hide explanation' : 'How does this work?';
+});
+
+document.getElementById('advancedToggle').addEventListener('click', ()=>{
+  const panel = document.getElementById('console');
+  const open = panel.classList.toggle('open');
+  document.getElementById('advancedToggle').textContent = open ? 'Hide advanced training settings' : 'Show advanced training settings';
+});
+document.getElementById('customizeLink').addEventListener('click', ()=>{
+  const panel = document.getElementById('console');
+  panel.classList.add('open');
+  document.getElementById('advancedToggle').textContent = 'Hide advanced training settings';
+  panel.scrollIntoView({ behavior:'smooth', block:'center' });
+});
+
+const epochsRange = document.getElementById('epochsRange');
+const lrRange = document.getElementById('lrRange');
+const embDimSelect = document.getElementById('embDimSelect');
+epochsRange.addEventListener('input', ()=> document.getElementById('epochsVal').textContent = epochsRange.value);
+lrRange.addEventListener('input', ()=> document.getElementById('lrVal').textContent = (lrRange.value/100).toFixed(2));
+embDimSelect.addEventListener('change', ()=> document.getElementById('embDimVal').textContent = embDimSelect.value);
+
+document.getElementById('trainCta').addEventListener('click', ()=>{
+  const epochs = parseInt(epochsRange.value,10);
+  const embDim = parseInt(embDimSelect.value,10);
+  const lr = parseInt(lrRange.value,10)/100;
+  startTraining(epochs, embDim, lr);
+});
+
+renderAll();
+drawLossChart();
+})();
+</script>
+</body>
+</html>
